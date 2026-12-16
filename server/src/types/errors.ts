@@ -1,3 +1,4 @@
+/** Machine-readable error codes returned by REST and WebSocket endpoints. */
 export type ErrorCode =
   | 'ROOM_NOT_FOUND'
   | 'ROOM_FULL'
@@ -10,12 +11,19 @@ export type ErrorCode =
   | 'INVALID_MESSAGE';
 
 /**
- * Typed domain error carrying a machine-readable ErrorCode and HTTP status.
+ * Typed domain error carrying a machine-readable {@link ErrorCode} and HTTP status code.
  */
 export class AppError extends Error {
+  /** Machine-readable domain error identifier. */
   readonly code: ErrorCode;
+  /** HTTP status code mapped by the Express error middleware. */
   readonly statusCode: number;
 
+  /**
+   * @param code - Machine-readable {@link ErrorCode}.
+   * @param message - Human-readable error description.
+   * @param statusCode - HTTP status code (defaults to `400`).
+   */
   constructor(code: ErrorCode, message: string, statusCode = 400) {
     super(message);
     this.name = 'AppError';

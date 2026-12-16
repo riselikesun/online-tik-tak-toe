@@ -18,23 +18,27 @@ export interface PlayerSeat {
   connected: boolean;
 }
 
-/** Authoritative server-side room state. */
-export interface Room {
-  /** Readable `XXX-XXX` room identifier. */
-  roomId: string;
+/** Pure Tic-Tac-Toe game state independent of room/session metadata. */
+export interface GameState {
   /** Flat 9-element array representing the 3×3 board. */
   board: CellValue[];
-  /** Occupied seats keyed by player symbol. */
-  players: {
-    X?: PlayerSeat;
-    O?: PlayerSeat;
-  };
   /** Symbol of the player whose turn is next. */
   currentTurn: PlayerSymbol;
   /** Current lifecycle status of the match. */
   status: GameStatus;
   /** Final match outcome, or `null` if not finished. */
   winner: Winner;
+}
+
+/** Authoritative server-side room state. */
+export interface Room extends GameState {
+  /** Readable `XXX-XXX` room identifier. */
+  roomId: string;
+  /** Occupied seats keyed by player symbol. */
+  players: {
+    X?: PlayerSeat;
+    O?: PlayerSeat;
+  };
   /** Unix epoch timestamp (ms) when the room was created. */
   createdAt: number;
   /** Unix epoch timestamp (ms) of the last activity in the room. */
@@ -44,17 +48,9 @@ export interface Room {
 }
 
 /** Client-safe room state broadcast over WebSockets (never includes `token` secrets). */
-export interface PublicRoomState {
+export interface PublicRoomState extends GameState {
   /** Readable `XXX-XXX` room identifier. */
   roomId: string;
-  /** Flat 9-element array representing the 3×3 board. */
-  board: CellValue[];
-  /** Symbol of the player whose turn is next. */
-  currentTurn: PlayerSymbol;
-  /** Current lifecycle status of the match. */
-  status: GameStatus;
-  /** Final match outcome, or `null` if not finished. */
-  winner: Winner;
   /** Live WebSocket connection status for each seat. */
   playersConnected: {
     X: boolean;

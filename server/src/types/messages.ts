@@ -1,6 +1,7 @@
 import type { ErrorCode } from './errors.js';
 import type { PlayerSymbol, PublicRoomState } from './game.js';
 
+/** WebSocket messages sent from the browser client to the server. */
 export type ClientMessage =
   | {
       type: 'join';
@@ -14,6 +15,7 @@ export type ClientMessage =
       index: number;
     };
 
+/** WebSocket messages pushed from the server to connected clients. */
 export type ServerMessage =
   | {
       type: 'joined';

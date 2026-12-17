@@ -16,6 +16,16 @@ export function createRoomRouter(roomService: RoomService): Router {
    *     summary: Create a new game room
    *     tags:
    *       - Rooms
+   *     requestBody:
+   *       required: false
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               playerName:
+   *                 type: string
+   *                 example: Suraj
    *     responses:
    *       201:
    *         description: Room created and creator assigned to seat X
@@ -33,8 +43,10 @@ export function createRoomRouter(roomService: RoomService): Router {
    *                   type: string
    *                   example: X
    */
-  router.post('/rooms', (_req, res) => {
-    const result = roomService.createRoom();
+  router.post('/rooms', (req, res) => {
+    const body = req.body as { playerName?: unknown } | undefined;
+    const playerName = typeof body?.playerName === 'string' ? body.playerName : undefined;
+    const result = roomService.createRoom(playerName);
     res.status(201).json(result);
   });
 
@@ -90,4 +102,3 @@ export function createRoomRouter(roomService: RoomService): Router {
 
   return router;
 }
-

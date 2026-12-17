@@ -22,7 +22,7 @@ export class WsHandlers {
   /** Routes a validated {@link ClientMessage} to the appropriate handler. */
   handleMessage(ws: WebSocket, msg: ClientMessage): void {
     if (msg.type === 'join') {
-      this.handleJoin(ws, msg.roomId, msg.playerToken);
+      this.handleJoin(ws, msg.roomId, msg.playerToken, msg.playerName);
       return;
     }
     this.handleMove(msg.roomId, msg.playerToken, msg.index);
@@ -63,8 +63,13 @@ export class WsHandlers {
     this.send(ws, payload);
   }
 
-  private handleJoin(ws: WebSocket, rawRoomId: string, playerToken?: string): void {
-    const result = this.roomService.joinRoom(rawRoomId, playerToken);
+  private handleJoin(
+    ws: WebSocket,
+    rawRoomId: string,
+    playerToken?: string,
+    playerName?: string,
+  ): void {
+    const result = this.roomService.joinRoom(rawRoomId, playerToken, playerName);
 
     this.bindings.set(ws, { roomId: result.roomId, symbol: result.symbol });
     let sockets = this.roomSockets.get(result.roomId);
@@ -106,4 +111,3 @@ export class WsHandlers {
     }
   }
 }
-

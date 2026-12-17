@@ -9,11 +9,11 @@ describe('RoomService', () => {
     assert.equal(normalizeRoomId('  k7m-4p9 '), 'K7M-4P9');
   });
 
-  it('createRoom generates XXX-XXX roomId and initializes X seat', () => {
+  it('createRoom generates XXX-XXX roomId and random name when playerName is omitted', () => {
     const store = new InMemoryRoomStore();
     const service = new RoomService(store, 60_000);
-    const created = service.createRoom();
 
+    const created = service.createRoom();
     assert.match(created.roomId, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
     assert.equal(created.symbol, 'X');
     assert.ok(created.playerToken.length > 0);
@@ -25,20 +25,20 @@ describe('RoomService', () => {
     const ids = ['AAA-222', 'AAA-222', 'BBB-333'];
     const service = new RoomService(store, 60_000, () => ids[seq++] ?? 'AAA-222');
 
-    const first = service.createRoom();
+    const first = service.createRoom('Suraj');
     assert.equal(first.roomId, 'AAA-222');
 
-    const second = service.createRoom();
+    const second = service.createRoom('Alex');
     assert.equal(second.roomId, 'BBB-333');
 
     const collidingService = new RoomService(store, 60_000, () => 'AAA-222');
-    assert.throws(() => collidingService.createRoom(), /Failed to generate a unique room ID/);
+    assert.throws(() => collidingService.createRoom('Sam'), /Failed to generate a unique room ID/);
   });
 
   it('getRoomSummary normalizes ID, reports isFull, and throws ROOM_NOT_FOUND', () => {
     const store = new InMemoryRoomStore();
     const service = new RoomService(store, 60_000);
-    const { roomId } = service.createRoom();
+    const { roomId } = service.createRoom('Suraj');
 
     assert.deepEqual(service.getRoomSummary(` ${roomId.toLowerCase()} `), {
       roomId,
@@ -46,7 +46,7 @@ describe('RoomService', () => {
       isFull: false,
     });
 
-    service.joinRoom(roomId); // O joins
+    service.joinRoom(roomId, undefined, 'Alex'); // O joins
     assert.deepEqual(service.getRoomSummary(roomId), {
       roomId,
       status: 'in_progress',
@@ -62,7 +62,7 @@ describe('RoomService', () => {
   it('deleteRoom deletes an existing room and throws ROOM_NOT_FOUND if missing', () => {
     const store = new InMemoryRoomStore();
     const service = new RoomService(store, 60_000);
-    const { roomId } = service.createRoom();
+    const { roomId } = service.createRoom('Suraj');
 
     service.deleteRoom(roomId.toLowerCase());
     assert.throws(
@@ -80,9 +80,9 @@ describe('RoomService', () => {
     const store = new InMemoryRoomStore();
     const service = new RoomService(store, 60_000, undefined, () => now);
 
-    const { roomId, playerToken: tokenX } = service.createRoom();
+    const { roomId, playerToken: tokenX } = service.createRoom('Suraj');
     service.joinRoom(roomId, tokenX);
-    const { playerToken: tokenO } = service.joinRoom(roomId);
+    const { playerToken: tokenO } = service.joinRoom(roomId, undefined, 'Alex');
 
     now = 5000;
     const afterMove = service.makeMove(roomId, tokenX, 0);
@@ -94,7 +94,7 @@ describe('RoomService', () => {
 
     assert.equal(service.disconnectSeat('ZZZ-999', 'X'), null);
 
-    const { roomId: emptyRoomId } = service.createRoom();
+    const { roomId: emptyRoomId } = service.createRoom('Suraj');
     assert.equal(service.disconnectSeat(emptyRoomId, 'O'), null);
     assert.ok(tokenO);
   });

@@ -7,6 +7,7 @@ export type ClientMessage =
       type: 'join';
       roomId: string;
       playerToken?: string;
+      playerName?: string;
     }
   | {
       type: 'move';

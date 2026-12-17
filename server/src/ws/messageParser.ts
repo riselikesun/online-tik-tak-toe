@@ -28,9 +28,15 @@ export function parseClientMessage(raw: string): ClientMessage {
     if (record.playerToken !== undefined && typeof record.playerToken !== 'string') {
       throw new AppError('INVALID_MESSAGE', 'playerToken must be a string when provided', 400);
     }
-    return record.playerToken !== undefined
-      ? { type: 'join', roomId: record.roomId, playerToken: record.playerToken }
-      : { type: 'join', roomId: record.roomId };
+    if (record.playerName !== undefined && typeof record.playerName !== 'string') {
+      throw new AppError('INVALID_MESSAGE', 'playerName must be a string when provided', 400);
+    }
+    return {
+      type: 'join',
+      roomId: record.roomId,
+      ...(record.playerToken !== undefined ? { playerToken: record.playerToken } : {}),
+      ...(record.playerName !== undefined ? { playerName: record.playerName } : {}),
+    };
   }
 
   if (record.type === 'move') {
@@ -53,4 +59,3 @@ export function parseClientMessage(raw: string): ClientMessage {
 
   throw new AppError('INVALID_MESSAGE', 'Unsupported message type', 400);
 }
-

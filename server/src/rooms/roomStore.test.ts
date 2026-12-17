@@ -8,7 +8,7 @@ function makeRoom(roomId: string, expiresAt: number): Room {
   return {
     roomId,
     board: Array<CellValue>(9).fill(null),
-    players: { X: { token: 'tx', connected: false } },
+    players: { X: { token: 'tx', connected: false, name: 'Suraj' } },
     currentTurn: 'X',
     status: 'waiting',
     winner: null,

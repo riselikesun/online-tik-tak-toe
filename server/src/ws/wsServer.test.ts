@@ -73,7 +73,11 @@ describe('WebSocket gameplay (wsServer + handlers)', () => {
   });
 
   async function createRoomViaRest(): Promise<{ roomId: string; tokenX: string }> {
-    const res = await fetch(`${baseUrl}/api/rooms`, { method: 'POST' });
+    const res = await fetch(`${baseUrl}/api/rooms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerName: 'Suraj' }),
+    });
     const data = (await res.json()) as { roomId: string; playerToken: string };
     return { roomId: data.roomId, tokenX: data.playerToken };
   }
@@ -99,7 +103,7 @@ describe('WebSocket gameplay (wsServer + handlers)', () => {
       (m) => m.type === 'state' && m.state.status === 'in_progress',
     );
     const oJoinedPromise = nextMessage(wsO);
-    wsO.send(JSON.stringify({ type: 'join', roomId }));
+    wsO.send(JSON.stringify({ type: 'join', roomId, playerName: 'Alex' }));
     const oJoined = await oJoinedPromise;
     assert.equal(oJoined.type, 'joined');
     let tokenO = '';
@@ -107,6 +111,7 @@ describe('WebSocket gameplay (wsServer + handlers)', () => {
       assert.equal(oJoined.symbol, 'O');
       tokenO = oJoined.playerToken;
       assert.equal(oJoined.state.status, 'in_progress');
+      assert.equal(oJoined.state.playerNames.O, 'Alex');
     }
     await xSeesStart;
 
@@ -189,4 +194,3 @@ describe('WebSocket gameplay (wsServer + handlers)', () => {
     await closed;
   });
 });
-

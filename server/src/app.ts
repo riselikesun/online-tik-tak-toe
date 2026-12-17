@@ -71,4 +71,3 @@ export function createApp(roomService: RoomService, config: ServerConfig): Expre
 
   return app;
 }
-

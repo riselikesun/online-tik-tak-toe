@@ -1,6 +1,7 @@
-import type { CreateRoomResponse, ErrorCode } from '@/types/game';
+import type { CreateRoomResponse, ErrorCode, RoomSummary } from '@/types/game';
 
 const DEFAULT_API_URL = 'http://localhost:4000';
+const ROOM_ID_PATTERN = /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/;
 
 /**
  * Returns the configured backend HTTP base URL.
@@ -24,6 +25,33 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+/**
+ * Extracts and normalizes a `XXX-XXX` room ID from either a raw code
+ * (e.g. `"k7m-4p9"`) or a full invite URL (e.g. `"https://host/room/K7M-4P9"`).
+ *
+ * @returns Normalized `XXX-XXX` room ID, or `null` if the input is invalid.
+ */
+export function extractRoomId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  let candidate = trimmed;
+  if (trimmed.includes('/')) {
+    try {
+      const url = new URL(trimmed.startsWith('http') ? trimmed : `https://placeholder/${trimmed}`);
+      const segments = url.pathname.split('/').filter(Boolean);
+      candidate = segments[segments.length - 1] ?? '';
+    } catch {
+      return null;
+    }
+  }
+
+  const normalized = candidate.trim().toUpperCase();
+  return ROOM_ID_PATTERN.test(normalized) ? normalized : null;
 }
 
 /**
@@ -54,4 +82,30 @@ export async function createRoom(playerName?: string): Promise<CreateRoomRespons
   }
 
   return (await response.json()) as CreateRoomResponse;
+}
+
+/**
+ * Fetches lightweight room metadata (`GET /api/rooms/:roomId`) to validate
+ * that a room exists and check if it is full before joining.
+ *
+ * @param roomId - Normalized `XXX-XXX` room identifier.
+ * @throws {@link ApiError} (`404 ROOM_NOT_FOUND` or server error).
+ */
+export async function getRoomSummary(roomId: string): Promise<RoomSummary> {
+  const normalized = roomId.trim().toUpperCase();
+  const response = await fetch(`${getApiBaseUrl()}/api/rooms/${encodeURIComponent(normalized)}`);
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as {
+      code?: ErrorCode;
+      message?: string;
+    };
+    throw new ApiError(
+      payload.message ?? `Failed to fetch room (${response.status})`,
+      response.status,
+      payload.code,
+    );
+  }
+
+  return (await response.json()) as RoomSummary;
 }

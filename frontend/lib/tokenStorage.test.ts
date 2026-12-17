@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearPlayerToken, getPlayerToken, savePlayerToken } from './tokenStorage';
+import {
+  clearPlayerToken,
+  getPlayerName,
+  getPlayerToken,
+  savePlayerName,
+  savePlayerToken,
+} from './tokenStorage';
 
 describe('tokenStorage', () => {
   beforeEach(() => {
@@ -15,5 +21,15 @@ describe('tokenStorage', () => {
 
     clearPlayerToken('k7m-4p9');
     expect(getPlayerToken('K7M-4P9')).toBeUndefined();
+  });
+
+  it('saves and retrieves trimmed player names normalized by roomId', () => {
+    expect(getPlayerName('k7m-4p9')).toBeUndefined();
+
+    savePlayerName('k7m-4p9', '   ');
+    expect(getPlayerName('K7M-4P9')).toBeUndefined();
+
+    savePlayerName(' k7m-4p9 ', '  Alex  ');
+    expect(getPlayerName('K7M-4P9')).toBe('Alex');
   });
 });

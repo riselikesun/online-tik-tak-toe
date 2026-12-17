@@ -10,12 +10,14 @@ export type GameStatus = 'waiting' | 'in_progress' | 'finished';
 /** Outcome of a finished game, or `null` while still active. */
 export type Winner = PlayerSymbol | 'draw' | null;
 
-/** Server-side seat record holding a player's private reconnect token. */
+/** Server-side seat record holding a player's private reconnect token and display name. */
 export interface PlayerSeat {
   /** Secret token used to reclaim this seat on page refresh. */
   token: string;
   /** Whether the player currently has an open WebSocket connection. */
   connected: boolean;
+  /** Required sanitized display name for this player. */
+  name: string;
 }
 
 /** Pure Tic-Tac-Toe game state independent of room/session metadata. */
@@ -55,6 +57,11 @@ export interface PublicRoomState extends GameState {
   playersConnected: {
     X: boolean;
     O: boolean;
+  };
+  /** Display names for each seat (`O` is present once second player joins). */
+  playerNames: {
+    X: string;
+    O?: string;
   };
 }
 

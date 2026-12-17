@@ -35,8 +35,20 @@ describe('REST API (roomRoutes + systemRoutes)', () => {
     assert.equal(docs.status, 200);
   });
 
+  it('POST /api/rooms works without playerName (uses random name)', async () => {
+    const res = await fetch(`${baseUrl}/api/rooms`, { method: 'POST' });
+    assert.equal(res.status, 201);
+    const body = (await res.json()) as { roomId: string; symbol: string };
+    assert.match(body.roomId, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
+    assert.equal(body.symbol, 'X');
+  });
+
   it('POST, GET, and DELETE /api/rooms manage room lifecycle', async () => {
-    const createRes = await fetch(`${baseUrl}/api/rooms`, { method: 'POST' });
+    const createRes = await fetch(`${baseUrl}/api/rooms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerName: 'Suraj' }),
+    });
     assert.equal(createRes.status, 201);
     const created = (await createRes.json()) as {
       roomId: string;
@@ -91,4 +103,3 @@ describe('REST API (roomRoutes + systemRoutes)', () => {
     }
   });
 });
-

@@ -4,7 +4,12 @@ import { applyMove } from '../engine/moveValidator.js';
 import { AppError } from '../types/errors.js';
 import type { CellValue, PlayerSymbol, PublicRoomState, Room, RoomSummary } from '../types/game.js';
 import type { IRoomStore } from './roomStore.js';
-import { assignOrReconnectSeat, resolvePlayerSymbol, toPublicState } from './seatAllocator.js';
+import {
+  assignOrReconnectSeat,
+  resolvePlayerName,
+  resolvePlayerSymbol,
+  toPublicState,
+} from './seatAllocator.js';
 
 const ROOM_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_ID_ATTEMPTS = 5;
@@ -64,10 +69,11 @@ export class RoomService {
   ) {}
 
   /**
-   * Creates a new game room, assigns the creator to seat `X`, and persists it.
+   * Creates a new game room, assigns the creator to seat `X` (generating a random name if omitted), and persists it.
    */
-  createRoom(): CreateRoomResult {
+  createRoom(playerName?: string): CreateRoomResult {
     const now = this.nowFn();
+    const cleanName = resolvePlayerName(playerName);
     const roomId = this.generateUniqueRoomId(now);
     const playerToken = randomUUID();
 
@@ -75,7 +81,7 @@ export class RoomService {
       roomId,
       board: Array<CellValue>(BOARD_SIZE).fill(null),
       players: {
-        X: { token: playerToken, connected: false },
+        X: { token: playerToken, connected: false, name: cleanName },
       },
       currentTurn: 'X',
       status: 'waiting',
@@ -115,14 +121,14 @@ export class RoomService {
   /**
    * Joins an open `O` seat or reconnects an existing `X`/`O` player using `playerToken`.
    */
-  joinRoom(rawRoomId: string, playerToken?: string): JoinRoomResult {
+  joinRoom(rawRoomId: string, playerToken?: string, playerName?: string): JoinRoomResult {
     const now = this.nowFn();
     const room = this.requireRoom(rawRoomId, now);
     const {
       room: updated,
       symbol,
       playerToken: assignedToken,
-    } = assignOrReconnectSeat(room, playerToken);
+    } = assignOrReconnectSeat(room, playerToken, playerName);
 
     const stamped: Room = {
       ...updated,

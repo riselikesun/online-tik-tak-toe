@@ -11,11 +11,19 @@ describe('messageParser', () => {
     });
 
     assert.deepEqual(
-      parseClientMessage(JSON.stringify({ type: 'join', roomId: 'K7M-4P9', playerToken: 'abc' })),
+      parseClientMessage(
+        JSON.stringify({
+          type: 'join',
+          roomId: 'K7M-4P9',
+          playerToken: 'abc',
+          playerName: 'Suraj',
+        }),
+      ),
       {
         type: 'join',
         roomId: 'K7M-4P9',
         playerToken: 'abc',
+        playerName: 'Suraj',
       },
     );
   });
@@ -48,6 +56,7 @@ describe('messageParser', () => {
       { type: 'join', roomId: '' },
       { type: 'join', roomId: 123 },
       { type: 'join', roomId: 'K7M-4P9', playerToken: 99 },
+      { type: 'join', roomId: 'K7M-4P9', playerName: 123 },
     ];
     for (const payload of badPayloads) {
       assert.throws(
@@ -72,4 +81,3 @@ describe('messageParser', () => {
     }
   });
 });
-

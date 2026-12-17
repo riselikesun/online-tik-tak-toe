@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, createRoom, getApiBaseUrl } from './api';
+import { ApiError, createRoom, extractRoomId, getApiBaseUrl, getRoomSummary } from './api';
 
-describe('api (createRoom)', () => {
+describe('api', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -12,6 +12,18 @@ describe('api (createRoom)', () => {
 
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
     expect(getApiBaseUrl()).toBe('https://api.example.com');
+  });
+
+  it('extractRoomId parses direct codes and invite URLs, and rejects invalid inputs', () => {
+    expect(extractRoomId('  k7m-4p9  ')).toBe('K7M-4P9');
+    expect(extractRoomId('http://localhost:3000/room/k7m-4p9')).toBe('K7M-4P9');
+    expect(extractRoomId('https://ttt.example.com/room/K7M-4P9?ref=1')).toBe('K7M-4P9');
+    expect(extractRoomId('/room/k7m-4p9')).toBe('K7M-4P9');
+
+    expect(extractRoomId('')).toBeNull();
+    expect(extractRoomId('   ')).toBeNull();
+    expect(extractRoomId('invalid')).toBeNull();
+    expect(extractRoomId('http://[bad-url]/room/K7M-4P9')).toBeNull();
   });
 
   it('createRoom posts optional trimmed playerName and returns room payload', async () => {
@@ -85,5 +97,32 @@ describe('api (createRoom)', () => {
     );
 
     await expect(createRoom()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('getRoomSummary returns summary on 200 and throws ApiError on 404', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ roomId: 'K7M-4P9', status: 'waiting', isFull: false }),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const summary = await getRoomSummary('k7m-4p9');
+    expect(summary).toEqual({ roomId: 'K7M-4P9', status: 'waiting', isFull: false });
+    expect(mockFetch).toHaveBeenCalledWith('http://localhost:4000/api/rooms/K7M-4P9');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => ({ code: 'ROOM_NOT_FOUND', message: 'Room "ZZZ-999" not found' }),
+      }),
+    );
+
+    await expect(getRoomSummary('ZZZ-999')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 404,
+      code: 'ROOM_NOT_FOUND',
+    });
   });
 });

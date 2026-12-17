@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRoom } from '@/lib/api';
-import { getPlayerToken } from '@/lib/tokenStorage';
+import { createRoom, getRoomSummary } from '@/lib/api';
+import { getPlayerName, getPlayerToken } from '@/lib/tokenStorage';
 import { LobbyContainer } from './LobbyContainer';
 
 const mockPush = vi.fn();
@@ -17,6 +17,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
   return {
     ...actual,
     createRoom: vi.fn(),
+    getRoomSummary: vi.fn(),
   };
 });
 
@@ -55,14 +56,62 @@ describe('LobbyContainer', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('updates room input and handles join submit cleanly', () => {
+  it('validates Room ID input before calling getRoomSummary', async () => {
     render(<LobbyContainer />);
 
-    const roomInput = screen.getByLabelText(/Room ID or Invite Link/i) as HTMLInputElement;
-    fireEvent.change(roomInput, { target: { value: 'K7M-4P9' } });
-    expect(roomInput.value).toBe('K7M-4P9');
-
+    fireEvent.change(screen.getByLabelText(/Room ID or Invite Link/i), {
+      target: { value: 'invalid' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Join Game' }));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/valid Room ID/i);
+    expect(getRoomSummary).not.toHaveBeenCalled();
+  });
+
+  it('joins an open room via invite URL, saves playerName, and navigates to /room/[id]', async () => {
+    vi.mocked(getRoomSummary).mockResolvedValue({
+      roomId: 'K7M-4P9',
+      status: 'waiting',
+      isFull: false,
+    });
+
+    render(<LobbyContainer />);
+
+    fireEvent.change(screen.getByLabelText(/Your Name/i), { target: { value: 'Alex' } });
+    fireEvent.change(screen.getByLabelText(/Room ID or Invite Link/i), {
+      target: { value: 'http://localhost:3000/room/k7m-4p9' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Join Game' }));
+
+    await waitFor(() => {
+      expect(getRoomSummary).toHaveBeenCalledWith('K7M-4P9');
+      expect(getPlayerName('K7M-4P9')).toBe('Alex');
+      expect(mockPush).toHaveBeenCalledWith('/room/K7M-4P9');
+    });
+  });
+
+  it('shows error if room is full or not found', async () => {
+    vi.mocked(getRoomSummary).mockResolvedValue({
+      roomId: 'K7M-4P9',
+      status: 'in_progress',
+      isFull: true,
+    });
+
+    render(<LobbyContainer />);
+    fireEvent.change(screen.getByLabelText(/Room ID or Invite Link/i), {
+      target: { value: 'K7M-4P9' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Join Game' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This room is already full.');
+    expect(mockPush).not.toHaveBeenCalled();
+
+    vi.mocked(getRoomSummary).mockRejectedValue(new Error('Room "ZZZ-999" not found'));
+    fireEvent.change(screen.getByLabelText(/Room ID or Invite Link/i), {
+      target: { value: 'ZZZ-999' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Join Game' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Room "ZZZ-999" not found');
   });
 });

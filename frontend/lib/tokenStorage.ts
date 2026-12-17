@@ -1,7 +1,12 @@
 const TOKEN_PREFIX = 'ttt_token_';
+const NAME_PREFIX = 'ttt_name_';
 
 function tokenKey(roomId: string): string {
   return `${TOKEN_PREFIX}${roomId.trim().toUpperCase()}`;
+}
+
+function nameKey(roomId: string): string {
+  return `${NAME_PREFIX}${roomId.trim().toUpperCase()}`;
 }
 
 /**
@@ -40,4 +45,28 @@ export function clearPlayerToken(roomId: string): void {
     return;
   }
   window.sessionStorage.removeItem(tokenKey(roomId));
+}
+
+/**
+ * Persists an optional display name in `sessionStorage` for `roomId` so a joining
+ * player's name is forwarded when opening the WebSocket connection.
+ */
+export function savePlayerName(roomId: string, playerName: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const trimmed = playerName.trim();
+  if (trimmed) {
+    window.sessionStorage.setItem(nameKey(roomId), trimmed);
+  }
+}
+
+/**
+ * Retrieves the stored display name for `roomId` from `sessionStorage`, or `undefined` if absent.
+ */
+export function getPlayerName(roomId: string): string | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+  return window.sessionStorage.getItem(nameKey(roomId)) ?? undefined;
 }
